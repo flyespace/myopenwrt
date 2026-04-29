@@ -24,49 +24,34 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
+    # 修正：最高版本为 v4，使用 v6 会导致无法找到 action
     - name: Checkout
-      uses: actions/checkout@v6
+      uses: actions/checkout@v4
 
     # ==============================================================================
-    # 核心修复步骤：深度清理磁盘
-    # 直接删除 GitHub Runner 预装的 Android SDK, .NET, CodeQL 等巨型工具
-    # 这一步能释放 10-15GB 空间，彻底解决 /var/cache/apt 空间不足问题
+    # 核心修复步骤：极限清理磁盘空间
+    # 使用专用 Action 彻底移除预装环境，特别是 swap-storage，能释放出 30GB+ 空间
     # ==============================================================================
-    - name: Free Disk Space (Deep Clean)
-      run: |
-        echo "Before cleaning:"
-        df -hT
-        
-        echo "Removing large unused packages..."
-        # 删除 .NET (约 1-2GB)
-        sudo rm -rf /usr/share/dotnet
-        # 删除 Android SDK (约 6-9GB)
-        sudo rm -rf /usr/local/lib/android
-        # 删除 Haskell (GHC) (约 2-3GB)
-        sudo rm -rf /opt/ghc
-        # 删除 Swift
-        sudo rm -rf /usr/share/swift
-        # 删除 CodeQL
-        sudo rm -rf /usr/local/lib/codeql
-        
-        echo "Cleaning Docker..."
-        docker system prune -a -f
-        
-        echo "Cleaning Apt cache..."
-        sudo apt-get clean
-        sudo rm -rf /var/lib/apt/lists/*
-        
-        echo "After cleaning:"
-        df -hT
+    - name: Free Disk Space (Maximize Space)
+      uses: jlumbroso/free-disk-space@main
+      with:
+        tool-cache: true
+        android: true
+        dotnet: true
+        haskell: true
+        large-packages: true
+        docker-images: true
+        swap-storage: true
+
+    - name: Check space usage before initialization
+      run: df -hT
 
     - name: Initialization environment
       env:
         DEBIAN_FRONTEND: noninteractive
       run: |
-        # 优化网络更新步骤
         sudo -E apt-get -qq clean
         sudo -E apt-get -qq update
-        # 安装依赖包
         sudo -E apt-get -qq install ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential \
         bzip2 ccache cmake cpio curl device-tree-compiler fastjar flex gawk gettext gcc-multilib g++-multilib \
         git gperf haveged help2man intltool libc6-dev-i386 libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev \
@@ -74,7 +59,6 @@ jobs:
         mkisofs msmtp nano ninja-build p7zip p7zip-full patch pkgconf python3 python3-pyelftools \
         libpython3-dev qemu-utils rsync scons squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip \
         vim wget xmlto xxd zlib1g-dev python3-setuptools
-        # 清理多余包
         sudo -E apt-get -qq autoremove --purge
         sudo -E apt-get -qq clean
         sudo timedatectl set-timezone "$TZ"
@@ -126,12 +110,13 @@ jobs:
         [ -s DEVICE_NAME ] && echo "DEVICE_NAME=_$(cat DEVICE_NAME)" >> $GITHUB_ENV
         echo "FILE_DATE=_$(date +"%Y%m%d%H%M")" >> $GITHUB_ENV
 
-    - name: Check space usage
+    - name: Check space usage after compile
       if: (!cancelled())
       run: df -hT
 
+    # 修正：最高版本为 v4
     - name: Upload bin directory
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@v4
       if: steps.compile.outputs.status == 'success' && env.UPLOAD_BIN_DIR == 'true'
       with:
         name: OpenWrt_bin${{ env.DEVICE_NAME }}${{ env.FILE_DATE }}
@@ -151,8 +136,9 @@ jobs:
           exit 1
         fi
 
+    # 修正：最高版本为 v4
     - name: Upload firmware directory
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@v4
       if: steps.organize.outputs.status == 'success' && !cancelled()
       with:
         name: OpenWrt_firmware${{ env.DEVICE_NAME }}${{ env.FILE_DATE }}
