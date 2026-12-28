@@ -25,7 +25,7 @@ jobs:
     steps:
     # 修正：最高版本为 v4，使用 v6 会导致无法找到 action
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
 
     # ==============================================================================
     # 核心修复步骤：极限清理磁盘空间
@@ -137,7 +137,7 @@ jobs:
 
     # 修正：最高版本为 v4
     - name: Upload firmware directory
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v5
       if: steps.organize.outputs.status == 'success' && !cancelled()
       with:
         name: OpenWrt_firmware${{ env.DEVICE_NAME }}${{ env.FILE_DATE }}
