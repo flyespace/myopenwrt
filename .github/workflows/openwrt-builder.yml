@@ -135,9 +135,9 @@ jobs:
           exit 1
         fi
 
-    # 修正：最高版本为 v4
+    # 修正：最高版本为 v7
     - name: Upload firmware directory
-      uses: actions/upload-artifact@v5
+      uses: actions/upload-artifact@v7
       if: steps.organize.outputs.status == 'success' && !cancelled()
       with:
         name: OpenWrt_firmware${{ env.DEVICE_NAME }}${{ env.FILE_DATE }}
